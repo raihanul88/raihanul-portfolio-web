@@ -1,0 +1,1 @@
+{"name":"raihanul-portfolio","private":true,"type":"module","scripts":{"build":"node build.mjs"},"dependencies":{"esbuild":"^0.28.2","opentype.js":"^2.0.2","three":"0.187.0"}}

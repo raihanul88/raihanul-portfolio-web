@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orrery — Calibre OR-01 skeleton automatic</title>
+<meta name="claude:search" content="A watchmaker brand website concept with a scroll-driven photo film of a skeleton watch: a slowed close-up of the beating balance wheel, the full open-worked watch, the watch exploding into all its parts along one axis, a macro of hand-striped bridges, the sapphire caseback, and the watch on its bracelet. Below sits a full brand homepage with the collection, calibre specs, craft, reservation form and FAQ in taka.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, exact, a little proud; a watchmaker explaining the work, not selling it.
+   IDEA: the page is one watch taken apart and put back together by your scroll.
+   PICTURE: photographs of one skeleton watch, zoomed, panned and cross-cut by scroll on a black stage.
+   COLOUR and TYPE: black, steel, one blued-steel accent and a ruby glint. Archivo condensed uppercase + JetBrains Mono numbers.
+   LAYOUT: sticky 3D stage over a 1000vh track with chapter captions, then full brand bands. */
+:root{color-scheme:dark;--black:#050506;--ink:#0b0c0f;--steel:#e9ecf1;--dim:rgba(233,236,241,.64);--line:rgba(233,236,241,.13);--blue:#6b8cff;--ruby:#e0405a;--disp:'Archivo',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--black);color:var(--steel);font:17px/1.6 var(--disp);font-stretch:100%;overflow-x:clip}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+h1,h2,h3{font-family:var(--disp);font-stretch:68%;font-weight:600;line-height:.95;text-transform:uppercase;letter-spacing:-.005em;text-wrap:balance;margin:0}
+.mono{font-family:var(--mono)}
+/* nav */
+nav.top{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;gap:24px;padding:14px max(4vw,16px);transition:background .4s}
+nav.top.solid{background:rgba(5,5,6,.84);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font:700 15px var(--disp);font-stretch:125%;letter-spacing:.28em;text-decoration:none;white-space:nowrap}
+.logo svg{width:22px;height:22px}
+nav.top .links{display:flex;gap:28px;margin-left:auto;flex-wrap:wrap}
+nav.top .links a{text-decoration:none;font-size:13px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+nav.top .links a:hover{opacity:1;color:var(--blue)}
+.navcta{min-height:40px;padding:0 18px;border-radius:99px;border:1px solid rgba(233,236,241,.35);background:none;color:var(--steel);font-size:13px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;display:inline-flex;align-items:center}
+.navcta:hover{background:var(--steel);color:#000}
+@media(max-width:760px){nav.top .links{display:none}.navcta{margin-left:auto}}
+/* film */
+#track{position:relative;height:850vh}
+#stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(ellipse at 60% 45%,#14161b 0%,#060607 62%)}
+#film{position:absolute;inset:0;overflow:hidden}
+.scene{position:absolute;inset:0;opacity:0;will-change:transform,opacity}
+.scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#sweep{position:absolute;inset:-20%;z-index:1;pointer-events:none;opacity:0;background:linear-gradient(105deg,transparent 40%,rgba(190,210,255,.16) 50%,transparent 60%);mix-blend-mode:screen}
+#shade{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgba(5,5,6,.78),rgba(5,5,6,.35) 32%,transparent 52%)}
+@media(max-width:760px){#shade{background:linear-gradient(0deg,rgba(5,5,6,.85),rgba(5,5,6,.3) 40%,transparent 60%)}}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.55))}
+#bigword{z-index:1;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:600 clamp(110px,26vw,420px)/1 var(--disp);font-stretch:62%;letter-spacing:.02em;color:transparent;-webkit-text-stroke:1px rgba(233,236,241,.22);opacity:0;pointer-events:none;white-space:nowrap}
+.cap{position:absolute;z-index:4;max-width:min(520px,88vw);opacity:0;transform:translateY(24px);will-change:opacity,transform;pointer-events:none}
+.cap.on{pointer-events:auto}
+.cap h1,.cap h2{font-size:clamp(48px,7.4vw,118px)}
+.cap p{font-size:clamp(15px,1.25vw,18px);color:var(--dim);max-width:40ch;margin:18px 0 0}
+.kick{font:500 12px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--blue);margin-bottom:16px;display:flex;align-items:center;gap:12px}
+.kick::before{content:"";width:28px;height:1px;background:currentColor}
+.cap{left:max(5vw,20px);top:50%}
+#c1{top:auto;bottom:11vh}
+#c6{top:auto;bottom:10vh}
+.chip{display:inline-flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:22px;padding:8px 16px;border:1px solid rgba(233,236,241,.35);border-radius:99px;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.chip i{width:4px;height:4px;border-radius:50%;background:var(--blue)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 26px;border-radius:99px;border:0;background:var(--steel);color:#050506;font-weight:600;font-size:14px;letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
+.btn:hover{background:#fff}
+.btn.ghost{background:transparent;border:1px solid rgba(233,236,241,.4);color:var(--steel)}
+.btn.ghost:hover{border-color:var(--steel)}
+.specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin-top:22px;max-width:420px}
+.specs div{border-top:1px solid var(--line);padding-top:10px}
+.specs b{display:block;font:500 clamp(22px,2vw,30px) var(--mono)}
+.specs span{font-size:13px;color:var(--dim)}
+@media(max-width:760px){.cap{top:auto;bottom:9vh}.cap h1,.cap h2{font-size:clamp(44px,13vw,72px)}.cap p{font-size:15px}#c1{bottom:12vh}.specs{display:none}}
+.rail{position:absolute;right:max(3vw,14px);top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:4px}
+.rail button{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:30px;font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--steel);opacity:.4;transition:opacity .3s}
+.rail button i{width:14px;height:1px;background:currentColor;transition:width .3s,background .3s}
+.rail button.on{opacity:1}.rail button.on i{width:30px;background:var(--blue)}
+.rail button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+@media(max-width:760px){.rail{top:88px;transform:none}.rail button span{display:none}}
+.hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:3;font:500 11px var(--mono);letter-spacing:.3em;text-transform:uppercase;opacity:.7;transition:opacity .4s;white-space:nowrap}
+.hint::after{content:"";display:block;width:1px;height:30px;margin:10px auto 0;background:linear-gradient(var(--blue),transparent);animation:drip 1.8s infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}60%{transform:scaleY(1);transform-origin:top}100%{transform:scaleY(0);transform-origin:bottom}}
+#hud{position:absolute;left:max(5vw,20px);top:92px;z-index:3;font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--dim);display:flex;gap:18px}
+#hud b{color:var(--steel);font-weight:500}
+@media(max-width:760px){#hud{display:none}}
+#load{position:absolute;inset:0;display:grid;place-items:center;z-index:2;color:var(--dim);font:500 12px var(--mono);letter-spacing:.24em;text-transform:uppercase}
+/* page */
+.band{padding:clamp(70px,9vw,140px) max(5vw,20px)}
+.wrap{max-width:1240px;margin:0 auto}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--blue);margin-bottom:18px}
+.manifesto p.big{font:500 clamp(30px,4vw,58px)/1.08 var(--disp);font-stretch:80%;max-width:22ch;margin:0}
+.manifesto p.big em{font-style:normal;color:var(--blue)}
+.manifesto .sub{color:var(--dim);max-width:56ch;margin-top:30px}
+.sec-h{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:48px}
+.sec-h h2{font-size:clamp(44px,6vw,88px)}
+.sec-h p{color:var(--dim);max-width:44ch;margin:0}
+.coll{background:var(--ink)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.card{border:1px solid var(--line);border-radius:6px;padding:22px;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(255,255,255,.03),transparent)}
+.card .pic{aspect-ratio:1/1.1;display:grid;place-items:center;margin-bottom:18px;background:radial-gradient(circle at 50% 45%,#1b1e25,#08090b 70%);border-radius:4px}
+.card .pic{overflow:hidden}.card .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.card .ref{font:500 12px var(--mono);letter-spacing:.14em;color:var(--blue)}
+.card h3{font-size:40px;margin-top:6px}
+.card .desc{color:var(--dim);font-size:15px;margin:10px 0 20px;flex:1}
+.card .row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:16px}
+.card .row b{font:500 20px var(--mono);white-space:nowrap}
+.card .row small{display:block;font-size:12px;color:var(--dim)}
+.pick{min-height:44px;padding:0 18px;border-radius:99px;border:1px solid rgba(233,236,241,.4);background:none;color:var(--steel);font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.pick:hover{background:var(--steel);color:#000}
+.calibre .table{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));border-top:1px solid var(--line)}
+.calibre .table div{padding:22px 0 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;margin-right:28px}
+.calibre .table span{color:var(--dim);font-size:15px}
+.calibre .table b{font:500 15px var(--mono);text-align:right}
+.craft{background:#0a0b0e}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:center;padding-block:clamp(28px,4vw,56px)}
+.split+.split{border-top:1px solid var(--line)}
+.split:nth-child(even) .shot{order:2}
+.split h3{font-size:clamp(38px,4.4vw,64px)}
+.split p{color:var(--dim);max-width:46ch}
+.split .num{font:500 12px var(--mono);letter-spacing:.2em;color:var(--blue);margin-bottom:14px}
+.shot{aspect-ratio:5/4;border-radius:4px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#1d2027,#060607 75%);display:grid;place-items:center}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}.split:nth-child(even) .shot{order:0}}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:28px;border-top:1px solid var(--line);padding-top:36px}
+.nums b{display:block;font:500 clamp(44px,5vw,72px)/1 var(--mono);letter-spacing:-.03em}
+.nums b small{font-size:.4em;color:var(--blue);margin-left:4px}
+.nums span{color:var(--dim);font-size:15px}
+.atelier{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);margin-top:90px;align-items:start}
+.atelier h3{font-size:clamp(38px,4.4vw,64px)}
+.atelier p{color:var(--dim)}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 12px;padding:18px 0;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s,decimal-leading-zero);font:500 13px var(--mono);color:var(--blue);grid-row:span 2;padding-top:3px}
+.steps b{font-weight:600}
+.steps span{color:var(--dim);font-size:15px}
+@media(max-width:760px){.atelier{grid-template-columns:minmax(0,1fr)}}
+.reserve{background:var(--steel);color:#050506}
+.res-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(28px,5vw,72px);align-items:start}
+@media(max-width:860px){.res-grid{grid-template-columns:minmax(0,1fr)}}
+.reserve h2{font-size:clamp(48px,6vw,92px)}
+.reserve .eyebrow{color:#2f4fd6}
+.res-grid>div>p{color:#43464d;max-width:44ch}
+form.res{background:#050506;color:var(--steel);border-radius:6px;padding:clamp(20px,3vw,34px);display:grid;gap:16px}
+form.res label{display:grid;gap:6px;font-size:14px;color:var(--dim)}
+form.res input,form.res select{min-height:48px;padding:0 14px;border-radius:4px;border:1px solid rgba(233,236,241,.25);background:#0f1014;color:var(--steel);font:16px var(--disp)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px}
+.sum b{font:500 22px var(--mono)}
+.sum small{display:block;color:var(--dim);font-size:13px}
+#resMsg{min-height:24px;font-size:15px;color:var(--blue);margin:0}
+.faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,72px)}
+@media(max-width:760px){.faq{grid-template-columns:minmax(0,1fr)}}
+.faq h2{font-size:clamp(44px,5vw,76px)}
+.faq>div>p{color:var(--dim)}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:16px;min-height:28px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--blue);font-size:22px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{margin:10px 0 0;color:var(--dim)}
+.cta{text-align:center;background:radial-gradient(ellipse at 50% 130%,#22346f,#0a0d18 55%,#050506);border-top:1px solid var(--line)}
+.cta h2{font-size:clamp(56px,10vw,170px)}
+.cta p{max-width:46ch;margin:18px auto 0;color:var(--dim)}
+.cta .btns{justify-content:center}
+footer{background:#030304;color:var(--dim);padding:60px max(5vw,20px) 40px;font-size:15px}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:32px}
+@media(max-width:760px){footer .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+footer h4{color:var(--steel);font-weight:600;margin:0 0 10px;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+footer ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+footer a{text-decoration:none}footer a:hover{color:var(--blue)}
+.note{margin-top:40px;font-size:13px;opacity:.7}
+@media(prefers-reduced-motion:reduce){.hint::after{animation:none}}
+</style>
+</head>
+<body>
+<nav class="top" id="nav">
+  <a class="logo" href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>ORRERY</a>
+  <div class="links"><a href="#collection">Collection</a><a href="#calibre">Calibre</a><a href="#craft">Craft</a><a href="#faq">Service</a></div>
+  <a class="navcta" href="#reserve">Reserve</a>
+</nav>
+
+<div id="track"><span id="top"></span>
+  <div id="stage">
+    <div id="load">Winding the mainspring…</div>
+    <div id="film" role="img" aria-label="A skeleton watch in photographs: the balance wheel up close, the full open-worked watch, the watch exploded into its parts, the striped bridges, the sapphire caseback, and the watch on its bracelet"></div>
+    <div id="bigword" aria-hidden="true">OR-01</div>
+    <div id="sweep" aria-hidden="true"></div>
+    <div id="shade"></div>
+    <div id="hud" aria-hidden="true"><span>Calibre <b>OR-01</b></span><span>Beat <b>3 Hz</b></span><span>Local time <b id="clock">--:--:--</b></span></div>
+    <div class="cap" id="c1" data-in="-0.1" data-out="0.1"><div class="kick">Orrery · Calibre OR-01</div><h1>Six beats<br>a second.</h1><p>The balance wheel swings 21,600 times an hour. Scroll slowly and watch the whole movement open up around it.</p></div>
+    <div class="cap" id="c2" data-in="0.21" data-out="0.32"><div class="kick">Skeleton automatic · 41 mm</div><h1>Nothing<br>to hide.</h1><div class="chip">Open dial <i></i> 72 h reserve <i></i> 100 m</div><div class="btns"><a class="btn" href="#reserve">Reserve yours</a><a class="btn ghost" href="#calibre">The calibre</a></div></div>
+    <div class="cap" id="c3" data-in="0.38" data-out="0.52"><div class="kick">Exploded view</div><h2><span id="cnt">0</span> parts.<br>All in sight.</h2><p>Every wheel, bridge, jewel and screw, pulled apart along one axis. Not one of them is decoration.</p></div>
+    <div class="cap" id="c4" data-in="0.59" data-out="0.7"><div class="kick">Finishing</div><h2>Côtes de<br>Genève.</h2><p>Each bridge is striped by hand on a rotating wheel, then its edges are bevelled to 45° and polished until they catch light like a blade.</p></div>
+    <div class="cap" id="c5" data-in="0.76" data-out="0.86"><div class="kick">Sapphire caseback</div><h2>Open from<br>both sides.</h2><div class="specs"><div><b>41.0</b><span>mm case, steel</span></div><div><b>11.2</b><span>mm thin</span></div><div><b>72 h</b><span>power reserve</span></div><div><b>3 Hz</b><span>21,600 vph</span></div></div></div>
+    <div class="cap" id="c6" data-in="0.91" data-out="1.3"><div class="kick">Orrery 01 · Steel</div><h1>Wear the<br>calibre.</h1><div class="btns"><a class="btn" href="#reserve">Reserve · ৳ 6,40,000</a><a class="btn ghost" href="#collection">See all three</a></div></div>
+    <div class="rail" id="rail"></div>
+    <div class="hint" id="hint">Scroll to slow time</div>
+  </div>
+</div>
+
+<section class="band manifesto" id="story">
+  <div class="wrap">
+    <div class="eyebrow">Why open-worked</div>
+    <p class="big">A watch should show you <em>how</em> it keeps time, not just what time it is.</p>
+    <p class="sub">Orrery is a small atelier that builds one calibre and builds it well. We cut away everything the movement doesn't need, then finish what's left by hand, front and back, so the work you paid for is the work you see. Each watch is assembled, regulated and signed by one watchmaker from start to finish.</p>
+  </div>
+</section>
+
+<section class="band coll" id="collection">
+  <div class="wrap">
+    <div class="sec-h"><div><div class="eyebrow">The collection</div><h2>One calibre.<br>Three cases.</h2></div><p>The same OR-01 movement in every watch. The case, finish and strap are yours to choose. Made in numbered series of 150.</p></div>
+    <div class="grid3" id="cards"></div>
+  </div>
+</section>
+
+<section class="band calibre" id="calibre">
+  <div class="wrap">
+    <div class="sec-h"><div><div class="eyebrow">Calibre OR-01</div><h2>The engine.</h2></div><p>Designed in-house, self-winding, with a free-sprung balance and a skeletonised plate cut down to the bone.</p></div>
+    <div class="table" id="specTable"></div>
+  </div>
+</section>
+
+<section class="band craft" id="craft">
+  <div class="wrap">
+    <div class="sec-h"><div><div class="eyebrow">Craft</div><h2>Finished where<br>no one looks.</h2></div><p>Every photograph on this page shows the same watch, the Orrery 01 Steel.</p></div>
+    <div class="split"><div class="shot" id="shot1"><img src="img/bridges.webp" alt="Close-up of steel bridges striped with Côtes de Genève, red ruby jewels in gold chatons and blued screws" loading="lazy"></div><div><div class="num">01 · BRIDGES</div><h3>Stripes that follow the light.</h3><p>Côtes de Genève are cut with a spinning wheel in one steady pass per stripe. Slip once and the bridge is scrapped. Ours run across every bridge as if they were one piece of metal.</p></div></div>
+    <div class="split"><div class="shot" id="shot2"><img src="img/balance.webp" alt="The gold balance wheel and blued hairspring under its bridge" loading="lazy"></div><div><div class="num">02 · SCREWS</div><h3>Blued by flame, not paint.</h3><p>Every steel screw is polished, then heated until it turns a deep cornflower blue at around 290°C. It looks beautiful and it also stops rust.</p></div></div>
+    <div class="split"><div class="shot" id="shot3"><img src="img/back.webp" alt="The gold winding rotor seen through the sapphire caseback" loading="lazy"></div><div><div class="num">03 · ROTOR</div><h3>Winds itself while you move.</h3><p>A solid weight on the back swings with your wrist and winds the mainspring. Three days off the wrist and it still keeps time.</p></div></div>
+  </div>
+</section>
+
+<section class="band" id="atelier">
+  <div class="wrap">
+    <div class="nums" id="nums"></div>
+    <div class="atelier">
+      <div><div class="eyebrow">The atelier</div><h3>One watch, one pair of hands.</h3><p>Our bench sits in Dhaka, under north light. A watch takes around six weeks from the first wheel to the last check, and the watchmaker who builds it signs the caseback.</p></div>
+      <ol class="steps">
+        <li><b>Finish</b><span>Bridges striped, edges bevelled, plate perlaged, screws blued.</span></li>
+        <li><b>Assemble</b><span>Every part cleaned, fitted and oiled under the microscope.</span></li>
+        <li><b>Regulate</b><span>Tuned in five positions until it runs within +4/−2 seconds a day.</span></li>
+        <li><b>Test</b><span>Fifteen days on the timing machine, then a 100 m water test.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="band reserve" id="reserve">
+  <div class="wrap res-grid">
+    <div><div class="eyebrow">Reservations</div><h2>Reserve a number.</h2><p>Pick your watch and wrist size. We'll hold a number in the current series for 14 days while we talk you through delivery and payment. No deposit is taken here.</p></div>
+    <form class="res" id="resForm" novalidate>
+      <label>Watch<select id="model"></select></label>
+      <div class="two"><label>Wrist size<select id="wrist"><option>15–16 cm</option><option selected>16–17 cm</option><option>17–18 cm</option><option>18–19 cm</option><option>19–20 cm</option></select></label>
+      <label>Delivery<select id="deliv"><option>Collect at the atelier</option><option>Insured courier, Bangladesh</option></select></label></div>
+      <div class="two"><label>Name<input id="nm" autocomplete="name" required></label><label>Phone<input id="ph" type="tel" autocomplete="tel" inputmode="tel" required></label></div>
+      <div class="sum"><div><small>Price incl. VAT</small><b id="price">৳ 0</b></div><button class="btn" type="submit">Hold my number</button></div>
+      <p id="resMsg" role="status"></p>
+    </form>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap faq">
+    <div><div class="eyebrow">Service</div><h2>Before you ask.</h2><p>Anything else, write to the atelier and a watchmaker will answer, not a call centre.</p></div>
+    <div>
+      <details open><summary>How accurate is it?</summary><p>Every OR-01 is regulated to +4/−2 seconds a day in five positions. A quartz watch is more accurate; that isn't the point.</p></details>
+      <details><summary>Do I need to wind it?</summary><p>No. Wearing it winds it. If it stops after three days in a drawer, twenty turns of the crown starts it again.</p></details>
+      <details><summary>Is a skeleton watch fragile?</summary><p>No more than any mechanical watch. The open dial sits under 2 mm of sapphire, and the case is rated to 100 m.</p></details>
+      <details><summary>How often does it need a service?</summary><p>Every five to seven years. The first service is free and done at the same bench that built it.</p></details>
+      <details><summary>What's the warranty?</summary><p>Six years on the movement and the case, transferable if you pass the watch on.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="band cta">
+  <div class="wrap">
+    <div class="eyebrow">Series 01 · 150 pieces</div>
+    <h2>Time, shown<br>working.</h2>
+    <p>Come to the atelier and hold one. Or reserve a number and we'll bring it to you.</p>
+    <div class="btns"><a class="btn" href="#reserve">Reserve yours</a><a class="btn ghost" href="#top">Watch it again</a></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div><a class="logo" href="#top" style="color:var(--steel)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>ORRERY</a><p>Open-worked mechanical watches, finished by hand in Dhaka.</p></div>
+    <div><h4>Watches</h4><ul><li><a href="#collection">Orrery 01 Steel</a></li><li><a href="#collection">Orrery 01 Noir</a></li><li><a href="#collection">Orrery 01 Or Rose</a></li></ul></div>
+    <div><h4>House</h4><ul><li><a href="#story">Why open-worked</a></li><li><a href="#craft">Craft</a></li><li><a href="#atelier">Atelier</a></li></ul></div>
+    <div><h4>Care</h4><ul><li><a href="#faq">Service</a></li><li><a href="#faq">Warranty</a></li><li><a href="#reserve">Reserve</a></li></ul></div>
+  </div>
+  <p class="note wrap">Orrery is a design concept. Watches, prices and the atelier are illustrative.</p>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const tk=n=>'৳ '+n.toLocaleString('en-IN');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- collection + forms ---------- */
+const MODELS=[
+ {id:'steel',img:'img/front.webp',pos:'71% 50%',name:'01 Steel',ref:'OR-01.ST',price:640000,desc:'The one in the film. Polished and brushed steel case on a five-link steel bracelet. Rhodium bridges, blued screws.',caseC:'#d9dde3',strap:'#9aa0a8',acc:'#6b8cff',bridge:'#c4c9d0'},
+ {id:'noir',img:'img/noir.webp',pos:'50% 50%',name:'01 Noir',ref:'OR-01.DL',price:720000,desc:'Black DLC-coated steel, ruthenium bridges and a black rubber strap. The movement glows against the dark.',caseC:'#2a2c31',strap:'#141518',acc:'#e0405a',bridge:'#5a5e66'},
+ {id:'rose',img:'img/rose.webp',pos:'50% 50%',name:'01 Or Rose',ref:'OR-01.RG',price:1850000,desc:'Solid 18k rose gold case, gilded bridges and a hand-stitched brown leather strap. Series of 50.',caseC:'#e2a98a',strap:'#5a3324',acc:'#f4d6b5',bridge:'#d9b48e'}];
+$('#cards').innerHTML=MODELS.map(m=>`<article class="card"><div class="pic"><img src="${m.img}" alt="Orrery ${m.name} skeleton watch" loading="lazy" style="object-position:${m.pos}"></div><div class="ref">${m.ref}</div><h3>${m.name}</h3><p class="desc">${m.desc}</p><div class="row"><div><b>${tk(m.price)}</b><small>incl. VAT · 41 mm</small></div><button class="pick" data-id="${m.id}">Reserve</button></div></article>`).join('');
+$('#model').innerHTML=MODELS.map(m=>`<option value="${m.id}">Orrery ${m.name} · ${tk(m.price)}</option>`).join('');
+const setPrice=()=>{$('#price').textContent=tk(MODELS.find(m=>m.id===$('#model').value).price)};
+$('#model').addEventListener('change',setPrice);setPrice();
+document.addEventListener('click',e=>{const b=e.target.closest('.pick');if(!b)return;$('#model').value=b.dataset.id;setPrice();$('#reserve').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#nm').focus({preventScroll:true}),700)});
+$('#resForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#nm').value.trim(),p=$('#ph').value.trim();
+  if(!n||p.replace(/\D/g,'').length<7){$('#resMsg').textContent='Please add your name and a phone number we can call.';return}
+  const m=MODELS.find(x=>x.id===$('#model').value);
+  $('#resMsg').textContent=`Thank you, ${n}. Orrery ${m.name} is noted for a ${$('#wrist').value} wrist. This is a concept site, so nothing was sent or saved.`;e.target.reset();setPrice()});
+
+/* ---------- scroll film (photographs) ---------- */
+const track=$('#track'),nav=$('#nav'),caps=[...document.querySelectorAll('.cap')];
+const CH=[['Beat',0],['Reveal',.26],['Parts',.45],['Finish',.645],['Caseback',.81],['Wear',.97]];
+$('#rail').innerHTML=CH.map((c,i)=>`<button data-i="${i}"><span>${c[0]}</span><i></i></button>`).join('');
+const railBtns=[...document.querySelectorAll('#rail button')];
+const range=()=>track.offsetHeight-innerHeight;
+$('#rail').addEventListener('click',e=>{const b=e.target.closest('button');if(b)scrollTo({top:track.offsetTop+CH[b.dataset.i][1]*range(),behavior:'smooth'})});
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const seg=(p,a,b)=>cl((p-a)/(b-a));
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const eio=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const L=(a,b,t)=>a+(b-a)*t;
+const bell=(p,a,b,c,d)=>Math.min(seg(p,a,b),1-seg(p,c,d));
+const NUMS=c=>[[c,'','parts in every OR-01'],['72','h','power reserve, fully wound'],['21,600','','beats every hour'],['150','','watches in series 01']];
+const fillNums=c=>{$('#nums').innerHTML=NUMS(c).map(n=>`<div><b>${n[0]}<small>${n[1]}</small></b><span>${n[2]}</span></div>`).join('');
+  $('#specTable').innerHTML=[['Movement','Self-winding, skeleton'],['Frequency','3 Hz · 21,600 vph'],['Power reserve','72 hours'],['Jewels','27 rubies'],['Components',String(c)],['Functions','Hours, minutes, central seconds'],['Case','41.0 × 11.2 mm, steel'],['Crystals','Sapphire, front and back'],['Water resistance','100 m']].map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')};
+const COUNT=150;fillNums(COUNT);
+/* each scene: image, scroll window [a,b], fade length, start/end transform {s scale, x,y %, r deg, ry deg}, transform origin, mobile focus */
+const SC=[
+ {img:'balance',a:-.1,b:.17,f:.04,o:'45% 48%',m:'45% 50%',from:{s:1.32,x:2,y:0,r:-6},to:{s:1.06,x:-1,y:0,r:2}},
+ {img:'front',a:.14,b:.36,f:.035,o:'71% 50%',m:'71% 50%',from:{s:3.2,x:0,y:0,r:-4},to:{s:1,x:0,y:0,r:0}},
+ {img:'exploded',a:.33,b:.56,f:.035,o:'58% 50%',m:'55% 50%',from:{s:.8,x:14,y:0,r:0},to:{s:.98,x:6,y:0,r:0}},
+ {img:'bridges',a:.53,b:.74,f:.035,o:'50% 50%',m:'50% 50%',from:{s:1.4,x:-4,y:3,r:-3},to:{s:1.08,x:3,y:-2,r:1}},
+ {img:'back',a:.71,b:.89,f:.035,o:'71% 50%',m:'71% 50%',from:{s:1.2,x:3,y:0,r:0,ry:-55},to:{s:1,x:0,y:0,r:0,ry:0}},
+ {img:'angle',a:.86,b:1.2,f:.035,o:'66% 50%',m:'68% 50%',from:{s:1.25,x:-3,y:2,r:0},to:{s:1.02,x:0,y:0,r:0}}];
+const film=$('#film');
+SC.forEach(c=>{const d=document.createElement('div');d.className='scene';const im=new Image();im.src=`img/${c.img}.webp`;im.alt='';im.decoding='async';d.appendChild(im);film.appendChild(d);c.el=d;c.im=im});
+let mob=innerWidth<=760;addEventListener('resize',()=>{mob=innerWidth<=760});
+let target=0,prog=0,vel=0;
+const readScroll=()=>{target=cl((scrollY-track.offsetTop)/range());nav.classList.toggle('solid',scrollY>track.offsetTop+range()-80)};
+addEventListener('scroll',readScroll,{passive:true});readScroll();prog=target;
+const pad=n=>String(n).padStart(2,'0');
+function render(p,t){
+  SC.forEach(c=>{const v=cl(Math.min((p-c.a)/c.f,(c.b-p)/c.f));c.el.style.opacity=v;c.el.style.visibility=v>0?'visible':'hidden';if(!v)return;
+    const k=eio(seg(p,c.a,c.b)),F=c.from,T=c.to,breathe=1+Math.sin(t/2600)*.006;
+    c.el.style.transformOrigin=c.o;c.im.style.objectPosition=mob?c.m:'50% 50%';
+    c.el.style.transform=`perspective(1400px) translate(${L(F.x,T.x,k)}%,${L(F.y,T.y,k)}%) rotate(${L(F.r,T.r,k)}deg) rotateY(${L(F.ry||0,T.ry||0,k)}deg) scale(${L(F.s,T.s,k)*breathe})`});
+  // light sweep across each cut
+  const cuts=[.155,.345,.545,.725,.875];let sw=0,sx=0;cuts.forEach(c=>{const b=bell(p,c-.03,c,c,c+.03);if(b>sw){sw=b;sx=seg(p,c-.03,c+.03)}});
+  const S=$('#sweep');S.style.opacity=sw;S.style.transform=`translateX(${L(-40,40,sx)}%)`;
+  caps.forEach(c=>{const i=+c.dataset.in,o=+c.dataset.out,f=.025;const v=cl(Math.min((p-i)/f,(o-p)/f));c.style.opacity=v;
+    const y=(1-v)*24,mid=!mob&&c.id!=='c1'&&c.id!=='c6';c.style.transform=mid?`translateY(calc(-50% + ${y}px))`:`translateY(${y}px)`;c.classList.toggle('on',v>.5)});
+  const ci=p<.17?0:p<.35?1:p<.55?2:p<.73?3:p<.88?4:5;railBtns.forEach((b,i)=>b.classList.toggle('on',i===ci));
+  $('#hint').style.opacity=p<.025?.7:0;
+  $('#cnt').textContent=Math.round(COUNT*ease(seg(p,.37,.5)));
+  const bw=bell(p,.2,.25,.31,.35);const w=$('#bigword');w.style.opacity=bw*.9;w.style.transform=`translate(-50%,-50%) scale(${L(.92,1.08,seg(p,.2,.35))})`;
+  const d=new Date();$('#clock').textContent=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  $('#hud').style.opacity=p<.12?1:0;
+}
+const first=SC[0].im;const ready=()=>$('#load')&&$('#load').remove();
+if(first.complete)ready();else{first.addEventListener('load',ready);first.addEventListener('error',()=>{$('#load').textContent='The photographs could not load. Scroll on: the story still reads.'})}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tPrev=performance.now();
+function loop(t){const dt=Math.min(.05,(t-tPrev)/1000);tPrev=t;prog+=(target-prog)*(reduce?1:Math.min(1,dt*7));if(Math.abs(target-prog)<1e-4)prog=target;
+  render(prog,reduce?0:t);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

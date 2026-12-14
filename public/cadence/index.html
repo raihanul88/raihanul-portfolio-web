@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cadence — Calibre C-1 skeleton automatic</title>
+<meta name="claude:search" content="A scroll-driven 3D-style product website for a fictional skeleton watch brand, Cadence. Scrolling starts with a single brass gear on a pedestal, more gears fly in, the exploded watch slides together into the finished watch, then a macro of the balance wheel. A dark brand homepage follows with craft sections, editions, specs and a reserve call to action." />
+<meta name="description" content="Cadence C-1. It starts with a single gear. Then the entire watch comes together." />
+<style>
+  :root {
+    --bg: #030303; --brass: #d2a85a; --text: #f1ede6; --text-dim: #9a958c;
+    --font: "Inter", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { color: inherit; }
+
+  /* ── film ── */
+  #track { position: relative; height: 1000vh; }
+  #stage { position: sticky; top: 0; height: 100vh; width: 100%; overflow: hidden; }
+  #film { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #stage::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(0,0,0,.65) 100%); }
+
+  /* chrome, like a device UI */
+  .chrome { position: absolute; z-index: 5; }
+  #logo { top: 26px; left: 4vw; display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; }
+  #logo svg { width: 26px; height: 26px; }
+  #logo span { font-size: 12px; letter-spacing: .42em; text-transform: uppercase; }
+  #menu { top: 30px; right: 4vw; width: 26px; display: grid; gap: 6px; }
+  #menu i { display: block; height: 1.5px; background: var(--text); opacity: .85; }
+  #rail { right: calc(4vw + 12px); top: 50%; transform: translateY(-50%); width: 1.5px; height: 30vh; background: rgba(255,255,255,.14); }
+  #rail b { position: absolute; left: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--text); box-shadow: 0 0 12px rgba(255,255,255,.6); top: 0; }
+  #count { bottom: 30px; left: 4vw; font-size: 11px; letter-spacing: .3em; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  #count em { font-style: normal; color: var(--text); }
+  #hint { bottom: 30px; left: 50%; transform: translateX(-50%); font-size: 10px; letter-spacing: .4em; text-transform: uppercase; color: var(--text-dim); transition: opacity .5s; }
+  #hint::after { content: ""; display: block; width: 1px; height: 34px; margin: 12px auto 0; background: linear-gradient(var(--text-dim), transparent); animation: drip 2s ease-in-out infinite; }
+  @keyframes drip { 0%,100% { transform: scaleY(.3); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } }
+
+  .cap { text-shadow: 0 2px 30px rgba(0,0,0,.7); position: absolute; z-index: 4; left: 7vw; right: 7vw; pointer-events: none; opacity: 0; will-change: opacity, transform; }
+  .cap .k { font-size: 11px; letter-spacing: .38em; text-transform: uppercase; color: var(--brass); margin-bottom: 16px; }
+  .cap h1, .cap h2 { font-weight: 650; letter-spacing: -.035em; line-height: .98; font-size: clamp(34px, 5.6vw, 92px); }
+  .cap p { margin-top: 16px; color: var(--text-dim); font-size: clamp(14px, 1.25vw, 18px); line-height: 1.6; max-width: 40ch; }
+  .cap.top { top: 15vh; text-align: center; }
+  .cap.top p { margin-left: auto; margin-right: auto; }
+  .cap.bottom { bottom: 13vh; text-align: center; }
+  .cap.bottom p { margin-left: auto; margin-right: auto; }
+  .cap.left { top: 50%; translate: 0 -50%; max-width: 46vw; }
+  .cap.right { top: 50%; translate: 0 -50%; left: auto; right: 9vw; max-width: 36vw; text-align: right; }
+  .cap.right p { margin-left: auto; }
+  .cap.final { pointer-events: auto; }
+  .cta { display: inline-block; margin-top: 30px; padding: 15px 38px; border-radius: 100px; border: 1px solid var(--brass); color: var(--bg); background: var(--brass); text-decoration: none; font-size: 12px; letter-spacing: .25em; text-transform: uppercase; box-shadow: 0 0 40px rgba(210,168,90,.35); transition: box-shadow .3s, transform .3s; }
+  .cta:hover { box-shadow: 0 0 70px rgba(210,168,90,.6); transform: translateY(-1px); }
+  .cta.ghost { background: transparent; color: var(--brass); box-shadow: none; margin-left: 10px; }
+  @media (max-width: 800px) {
+    .cap.left, .cap.right { top: auto; bottom: 12vh; translate: none; left: 7vw; right: 7vw; max-width: none; text-align: center; }
+    .cap.left p, .cap.right p { margin-left: auto; margin-right: auto; }
+    #rail { display: none; }
+  }
+
+  /* ── brand page ── */
+  #brandnav { position: fixed; top: 0; left: 0; right: 0; z-index: 80; display: flex; align-items: center; justify-content: space-between; padding: 18px 4vw; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); opacity: 0; pointer-events: none; transform: translateY(-8px); transition: opacity .4s ease, transform .4s ease; }
+  #brandnav.on { opacity: 1; pointer-events: auto; transform: none; }
+  #brandnav .mark { letter-spacing: .42em; text-indent: .42em; font-size: 13px; color: var(--brass); text-transform: uppercase; text-decoration: none; }
+  #brandnav .links { display: flex; gap: 2.4vw; }
+  #brandnav a { color: var(--text-dim); text-decoration: none; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; transition: color .25s; }
+  #brandnav a:hover { color: var(--text); }
+  #brandnav .navcta { border: 1px solid var(--brass); border-radius: 100px; padding: 8px 22px; color: var(--brass); }
+  @media (max-width: 700px) { #brandnav .links { display: none; } }
+
+  .bp { position: relative; padding: 14vh 7vw; max-width: 1500px; margin: 0 auto; }
+  .bp .kicker { font-size: 11px; letter-spacing: .35em; text-transform: uppercase; color: var(--brass); margin-bottom: 18px; }
+  .bp h2 { font-weight: 650; letter-spacing: -.03em; line-height: 1.0; font-size: clamp(34px, 4.6vw, 68px); }
+  .bp p.lead { margin-top: 20px; color: var(--text-dim); font-size: clamp(14px, 1.3vw, 18px); line-height: 1.7; max-width: 44ch; }
+  [data-reveal] { opacity: 0; transform: translateY(26px); transition: opacity .8s cubic-bezier(.2,.6,.2,1), transform .8s cubic-bezier(.2,.6,.2,1); }
+  [data-reveal].in { opacity: 1; transform: none; }
+
+  .bp-split { display: grid; grid-template-columns: 1fr 1fr; gap: 6vw; align-items: center; }
+  .bp-split img { width: 100%; border-radius: 6px; -webkit-mask-image: radial-gradient(ellipse 85% 85% at 50% 50%, black 60%, transparent 100%); mask-image: radial-gradient(ellipse 85% 85% at 50% 50%, black 60%, transparent 100%); }
+  .bp-split.flip > :first-child { order: 2; }
+  @media (max-width: 800px) { .bp-split { grid-template-columns: 1fr; } .bp-split.flip > :first-child { order: 0; } }
+
+  .bp-manifesto { text-align: center; padding: 24vh 7vw; }
+  .bp-manifesto h2 { font-size: clamp(40px, 7vw, 112px); max-width: 15ch; margin: 0 auto; }
+  .bp-manifesto h2 span { color: var(--brass); }
+
+  .bp-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8vw; text-align: center; border-top: 1px solid rgba(255,255,255,.07); border-bottom: 1px solid rgba(255,255,255,.07); }
+  .bp-stats .num { font-weight: 650; letter-spacing: -.02em; font-size: clamp(38px, 5vw, 76px); color: var(--brass); font-variant-numeric: tabular-nums; }
+  .bp-stats .lbl { margin-top: 6px; font-size: 11px; letter-spacing: .25em; text-transform: uppercase; color: var(--text-dim); }
+
+  .bp-specs table { width: 100%; max-width: 760px; margin: 0 auto; border-collapse: collapse; }
+  .bp-specs td { padding: 16px 8px; border-bottom: 1px solid rgba(241,237,230,.1); font-size: clamp(13px, 1.2vw, 16px); }
+  .bp-specs td:first-child { color: var(--text-dim); letter-spacing: .12em; text-transform: uppercase; font-size: 12px; }
+  .bp-specs td:last-child { text-align: right; }
+
+  .bp-colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3vw; text-align: center; }
+  .bp-colors figure img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; -webkit-mask-image: radial-gradient(circle at 50% 50%, black 55%, transparent 72%); mask-image: radial-gradient(circle at 50% 50%, black 55%, transparent 72%); }
+  .bp-colors figcaption { margin-top: 10px; font-size: 12px; letter-spacing: .25em; text-transform: uppercase; color: var(--text-dim); }
+  .bp-colors figcaption b { display: block; color: var(--text); font-weight: 600; letter-spacing: .05em; text-transform: none; font-size: 18px; margin-bottom: 4px; }
+  @media (max-width: 800px) { .bp-colors { grid-template-columns: 1fr; } }
+
+  .bp-quote { text-align: center; max-width: 34ch; margin: 0 auto; }
+  .bp-quote blockquote { font-size: clamp(22px, 2.8vw, 40px); font-weight: 550; letter-spacing: -.02em; line-height: 1.25; }
+  .bp-quote cite { display: block; margin-top: 22px; font-style: normal; font-size: 12px; letter-spacing: .25em; text-transform: uppercase; color: var(--text-dim); }
+
+  .bp-gallery { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; }
+  .bp-gallery img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+  .bp-gallery .g1 { grid-column: span 7; aspect-ratio: 4/3; }
+  .bp-gallery .g2 { grid-column: span 5; aspect-ratio: 4/5; }
+  .bp-gallery .g3 { grid-column: span 5; aspect-ratio: 1/1; }
+  .bp-gallery .g4 { grid-column: span 7; aspect-ratio: 16/10; }
+  @media (max-width: 800px) { .bp-gallery img { grid-column: span 12 !important; } }
+
+  .bp-ctaband { text-align: center; padding: 22vh 7vw; }
+  .bp-ctaband p.lead { margin-left: auto; margin-right: auto; }
+
+  footer.bp-footer { border-top: 1px solid rgba(241,237,230,.08); padding: 9vh 7vw 6vh; }
+  .bp-footer .cols { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 5vw; max-width: 1500px; margin: 0 auto; }
+  .bp-footer h4 { font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 16px; font-weight: 500; }
+  .bp-footer a { display: block; color: var(--text-dim); text-decoration: none; font-size: 14px; margin-bottom: 10px; }
+  .bp-footer a:hover { color: var(--text); }
+  .bp-footer .fine { margin-top: 8vh; text-align: center; font-size: 11px; letter-spacing: .2em; color: rgba(241,237,230,.3); text-transform: uppercase; }
+  @media (max-width: 800px) { .bp-footer .cols { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+
+<div id="track">
+  <div id="stage">
+    <canvas id="film"></canvas>
+
+    <a id="logo" class="chrome" href="#">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="16" cy="16" r="5"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5M6.8 6.8l3.5 3.5M21.7 21.7l3.5 3.5M6.8 25.2l3.5-3.5M21.7 10.3l3.5-3.5"/></svg>
+      <span>Cadence</span>
+    </a>
+    <div id="menu" class="chrome"><i></i><i></i><i></i></div>
+    <div id="rail" class="chrome"><b></b></div>
+    <div id="count" class="chrome"><em>01</em> / 06</div>
+    <div id="hint" class="chrome">Scroll</div>
+
+    <div class="cap top" data-a="-0.2" data-b="0.11">
+      <p class="k">Cadence · Calibre C-1</p>
+      <h1>It starts with<br />a single gear.</h1>
+    </div>
+    <div class="cap bottom" data-a="0.15" data-b="0.31">
+      <h2>Then the next.<br />And the next.</h2>
+      <p>Each wheel is cut, bevelled and polished before it meets another.</p>
+    </div>
+    <div class="cap top" data-a="0.36" data-b="0.5">
+      <p class="k">212 components</p>
+      <h2>Every part has a place.</h2>
+    </div>
+    <div class="cap bottom" data-a="0.52" data-b="0.66">
+      <h2>Then the entire watch<br />comes together.</h2>
+    </div>
+    <div class="cap left" data-a="0.69" data-b="0.81">
+      <p class="k">Skeleton automatic</p>
+      <h2>Nothing hidden.<br />Nothing wasted.</h2>
+      <p>An open dial that shows the whole movement keeping time.</p>
+    </div>
+    <div class="cap right" data-a="0.86" data-b="0.94">
+      <p class="k">The heartbeat</p>
+      <h2>28,800 beats<br />an hour.</h2>
+    </div>
+    <div class="cap left final" data-a="0.955" data-b="9">
+      <p class="k">Cadence C-1</p>
+      <h2>Wear the<br />movement.</h2>
+      <p>Hand-assembled in our atelier. Limited to 300 pieces a year.</p>
+      <a class="cta" href="#reserve">Reserve yours</a>
+    </div>
+  </div>
+</div>
+
+<nav id="brandnav">
+  <a class="mark" href="#">Cadence</a>
+  <div class="links"><a href="#story">Story</a><a href="#craft">Craft</a><a href="#specs">Specs</a><a href="#gallery">Gallery</a></div>
+  <a class="navcta" href="#reserve">Reserve</a>
+</nav>
+
+<section class="bp bp-manifesto" id="story">
+  <div data-reveal><p class="kicker">Cadence</p><h2>Time should be <span>seen</span>, not just told.</h2></div>
+</section>
+
+<section class="bp">
+  <div class="bp-split">
+    <div data-reveal><p class="kicker">Origin</p><h2>Built from one wheel out.</h2><p class="lead">We started with a single escape wheel on a bench and asked what it would take to show all of it. The answer was the C-1: a movement designed to be looked at.</p></div>
+    <img data-reveal src="img/c-gears.webp" alt="Brass wheels of the gear train" />
+  </div>
+</section>
+
+<section class="bp" id="craft">
+  <div class="bp-split flip">
+    <div data-reveal><p class="kicker">Craft — 01</p><h2>Bridges, opened by hand.</h2><p class="lead">Each bridge is skeletonised, then bevelled at 45° until the edges catch light. Blue screws, ruby jewels, nothing for show alone.</p></div>
+    <img data-reveal src="img/c-bridges.webp" alt="Skeletonised bridges with blue screws and ruby jewels" />
+  </div>
+</section>
+
+<section class="bp">
+  <div class="bp-split">
+    <div data-reveal><p class="kicker">Craft — 02</p><h2>A balance you can watch.</h2><p class="lead">The gold balance wheel swings four times a second at the lower left of the dial. You can see it breathe from any angle.</p></div>
+    <img data-reveal src="img/c-balance.webp" alt="Gold balance wheel macro" />
+  </div>
+</section>
+
+<section class="bp">
+  <div class="bp-split flip">
+    <div data-reveal><p class="kicker">Craft — 03</p><h2>The back tells the rest.</h2><p class="lead">A sapphire caseback reveals the solid gold rotor that winds the C-1 as you move. Seventy-two hours of reserve, off the wrist.</p></div>
+    <img data-reveal src="img/c-back.webp" alt="Sapphire caseback with gold rotor" />
+  </div>
+</section>
+
+<section class="bp"><div class="bp-stats">
+  <div data-reveal><div class="num" data-count="212">212</div><div class="lbl">Components</div></div>
+  <div data-reveal><div class="num" data-count="41">41</div><div class="lbl">Jewels</div></div>
+  <div data-reveal><div class="num" data-count="72">72h</div><div class="lbl">Power reserve</div></div>
+  <div data-reveal><div class="num" data-count="38">38</div><div class="lbl">Hours to assemble</div></div>
+</div></section>
+
+<section class="bp" id="editions">
+  <div data-reveal style="text-align:center;margin-bottom:7vh"><p class="kicker">Three editions</p><h2>One movement. Three moods.</h2></div>
+  <div class="bp-colors">
+    <figure data-reveal><img src="img/c-dial.webp" alt="Steel edition" /><figcaption><b>Steel</b>Bracelet · 41 mm</figcaption></figure>
+    <figure data-reveal><img src="img/noir.webp" alt="Noir edition" /><figcaption><b>Noir</b>DLC titanium · rubber</figcaption></figure>
+    <figure data-reveal><img src="img/rose.webp" alt="Rose edition" /><figcaption><b>Rose</b>18k rose gold · alligator</figcaption></figure>
+  </div>
+</section>
+
+<section class="bp bp-specs" id="specs">
+  <div data-reveal><p class="kicker" style="text-align:center">Specifications</p>
+  <table>
+    <tr><td>Movement</td><td>Calibre C-1, skeleton automatic</td></tr>
+    <tr><td>Frequency</td><td>28,800 vph (4 Hz)</td></tr>
+    <tr><td>Power reserve</td><td>72 hours</td></tr>
+    <tr><td>Jewels</td><td>41</td></tr>
+    <tr><td>Case</td><td>41 mm, 10.8 mm thick</td></tr>
+    <tr><td>Crystal</td><td>Sapphire front and back, anti-reflective</td></tr>
+    <tr><td>Water resistance</td><td>50 m</td></tr>
+    <tr><td>Production</td><td>300 pieces a year</td></tr>
+  </table></div>
+</section>
+
+<section class="bp bp-quote">
+  <div data-reveal><blockquote>"I check the time twice as often now. Not because I need to."</blockquote><cite>Early owner, Dhaka</cite></div>
+</section>
+
+<section class="bp" id="gallery"><div class="bp-gallery">
+  <img class="g1" data-reveal src="img/c-angle.webp" alt="" />
+  <img class="g2" data-reveal src="img/c-dial.webp" alt="" />
+  <img class="g3" data-reveal src="img/c-gears.webp" alt="" />
+  <img class="g4" data-reveal src="img/bridges.webp" alt="" />
+</div></section>
+
+<section class="bp bp-ctaband" id="reserve">
+  <div data-reveal><p class="kicker">Cadence C-1</p><h2>Every second, in plain sight.</h2><p class="lead">Reservations open for the next series of 300. Each piece ships with its own assembly record.</p><a class="cta" href="#">Reserve yours</a><a class="cta ghost" href="#specs">See specs</a></div>
+</section>
+
+<footer class="bp-footer">
+  <div class="cols">
+    <div><span style="letter-spacing:.42em;text-transform:uppercase;color:var(--brass);font-size:13px">Cadence</span>
+      <p class="lead" style="margin-top:14px;font-size:13px;color:var(--text-dim)">Skeleton automatic watches, assembled by hand.</p></div>
+    <div><h4>Product</h4><a href="#story">Story</a><a href="#craft">Craft</a><a href="#specs">Specs</a><a href="#editions">Editions</a></div>
+    <div><h4>Company</h4><a href="#">Atelier</a><a href="#">Journal</a><a href="#">Stockists</a></div>
+    <div><h4>Support</h4><a href="#">Care</a><a href="#">Warranty</a><a href="#">Contact</a></div>
+  </div>
+  <p class="fine">© 2026 Cadence. A concept built with AI. All imagery generated.</p>
+</footer>
+
+<script>
+(() => {
+  const cv = document.getElementById("film"), ctx = cv.getContext("2d");
+  const track = document.getElementById("track");
+  const caps = [...document.querySelectorAll(".cap")];
+  const railDot = document.querySelector("#rail b"), countEl = document.querySelector("#count em"), hint = document.getElementById("hint");
+  let W = 0, H = 0, DPR = 1;
+
+  // ---------- images ----------
+  const IMG = {};
+  ["gear-hero", "exploded", "front", "balance", "angle"].forEach((k) => { const i = new Image(); i.src = "img/" + k + ".webp"; i.onload = () => (i.ok = true); IMG[k] = i; });
+
+  // ---------- procedural gears (crisp at any size) ----------
+  // u,v,r in exploded.webp pixel space; they dock exactly onto the photo
+  const GEARS = [
+    { u: 803, v: 317, r: 33, n: 64, sp: 5, dir: 1 },
+    { u: 718, v: 345, r: 25, n: 46, sp: 5, dir: -1 },
+    { u: 682, v: 377, r: 23, n: 42, sp: 5, dir: 1 },
+    { u: 750, v: 380, r: 25, n: 46, sp: 5, dir: 1 },
+    { u: 785, v: 442, r: 30, n: 54, sp: 5, dir: -1 },
+    { u: 820, v: 442, r: 28, n: 50, sp: 5, dir: 1 },
+    { u: 840, v: 380, r: 23, n: 38, sp: 0, dir: -1, steel: true },
+    { u: 700, v: 452, r: 32, balance: true, dir: 1 },
+  ];
+  function makeGear(g) {
+    const S = 512, c = document.createElement("canvas"); c.width = c.height = S;
+    const x = c.getContext("2d"), R = S * 0.48, cx = S / 2;
+    x.translate(cx, cx);
+    const metal = (r) => {
+      const gr = x.createLinearGradient(-r, -r, r, r);
+      if (g.steel) { gr.addColorStop(0, "#f4f4f2"); gr.addColorStop(.45, "#a9abae"); gr.addColorStop(.7, "#e2e3e4"); gr.addColorStop(1, "#5d6064"); }
+      else { gr.addColorStop(0, "#fbe7a8"); gr.addColorStop(.35, "#d9a94e"); gr.addColorStop(.62, "#f2cf7e"); gr.addColorStop(1, "#7a5418"); }
+      return gr;
+    };
+    if (g.balance) {
+      // balance wheel: rim, 3 arms, timing screws, blue hairspring
+      x.fillStyle = metal(R);
+      x.beginPath(); x.arc(0, 0, R * .86, 0, 7); x.arc(0, 0, R * .72, 0, 7, true); x.fill("evenodd");
+      for (let i = 0; i < 3; i++) { x.save(); x.rotate(i * 2.094); x.fillRect(-R * .045, -R * .74, R * .09, R * .74); x.restore(); }
+      for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; x.beginPath(); x.arc(Math.cos(a) * R * .91, Math.sin(a) * R * .91, R * .055, 0, 7); x.fillStyle = metal(R); x.fill(); }
+      x.strokeStyle = "rgba(60,90,200,.9)"; x.lineWidth = R * .012; x.beginPath();
+      for (let t = 0; t < 40; t += .05) { const rr = R * (.08 + t * .013); x.lineTo(Math.cos(t) * rr, Math.sin(t) * rr); } x.stroke();
+      x.fillStyle = "#c9cbd0"; x.beginPath(); x.arc(0, 0, R * .09, 0, 7); x.fill();
+      x.fillStyle = "#b0162e"; x.beginPath(); x.arc(0, 0, R * .04, 0, 7); x.fill();
+      return c;
+    }
+    // toothed wheel
+    const n = g.n, ro = R, rr = R * .9;
+    x.beginPath();
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 6.2832, d = 6.2832 / n;
+      x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      x.lineTo(Math.cos(a + d * .18) * ro, Math.sin(a + d * .18) * ro);
+      x.lineTo(Math.cos(a + d * .5) * ro, Math.sin(a + d * .5) * ro);
+      x.lineTo(Math.cos(a + d * .68) * rr, Math.sin(a + d * .68) * rr);
+    }
+    x.closePath(); x.fillStyle = metal(R); x.fill();
+    // windows between spokes
+    x.globalCompositeOperation = "destination-out";
+    if (g.sp) {
+      const w = .055, ao = Math.asin(w / .74), ai = Math.asin(w / .27); // straight spokes of even width
+      for (let i = 0; i < g.sp; i++) {
+        const a0 = i / g.sp * 6.2832, a1 = (i + 1) / g.sp * 6.2832;
+        x.beginPath(); x.arc(0, 0, R * .74, a0 + ao, a1 - ao); x.arc(0, 0, R * .27, a1 - ai, a0 + ai, true); x.closePath(); x.fill();
+      }
+    } else {
+      x.beginPath(); x.arc(0, 0, R * .76, 0, 7); x.arc(0, 0, R * .3, 0, 7, true); x.fill("evenodd");
+      x.globalCompositeOperation = "source-over";
+      for (let i = 0; i < 4; i++) { x.save(); x.rotate(i * 1.5708 + .4); x.fillStyle = metal(R); x.fillRect(-R * .05, -R * .78, R * .1, R * .5); x.restore(); }
+    }
+    x.globalCompositeOperation = "source-over";
+    // circular graining + rim light
+    x.globalCompositeOperation = "source-atop";
+    for (let r = R * .25; r < R; r += 3) { x.strokeStyle = `rgba(255,255,255,${(r % 9 < 3) ? .05 : 0})`; x.lineWidth = 1; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); }
+    const sh = x.createRadialGradient(-R * .3, -R * .35, 0, 0, 0, R * 1.1); sh.addColorStop(0, "rgba(255,255,255,.28)"); sh.addColorStop(.6, "rgba(255,255,255,0)"); sh.addColorStop(1, "rgba(0,0,0,.35)");
+    x.fillStyle = sh; x.fillRect(-R, -R, R * 2, R * 2);
+    x.globalCompositeOperation = "source-over";
+    // hub + pinion + jewel
+    x.fillStyle = metal(R); x.beginPath(); x.arc(0, 0, R * .2, 0, 7); x.fill();
+    x.strokeStyle = "rgba(0,0,0,.35)"; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, R * .2, 0, 7); x.stroke();
+    x.fillStyle = "#d8d9dc"; x.beginPath(); x.arc(0, 0, R * .09, 0, 7); x.fill();
+    const jw = x.createRadialGradient(-R * .015, -R * .02, 0, 0, 0, R * .05); jw.addColorStop(0, "#ff8aa0"); jw.addColorStop(1, "#8a0c22");
+    x.fillStyle = jw; x.beginPath(); x.arc(0, 0, R * .05, 0, 7); x.fill();
+    return c;
+  }
+  GEARS.forEach((g, i) => { g.cv = makeGear(g); const a = -2.3 + i * 0.95; g.ox = Math.cos(a); g.oy = Math.sin(a); });
+
+  // ---------- helpers ----------
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const seg = (p, a, b) => clamp((p - a) / (b - a));
+  const ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const eOut = (t) => 1 - Math.pow(1 - t, 3);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const lerpS = (a, b, t) => Math.exp(lerp(Math.log(a), Math.log(b), t)); // zoom in log space
+  const fit = (w, h, f) => Math.min(W * f / w, H * f / h);
+  const toScreen = (cam, u, v) => [W / 2 + (u - cam.cx) * cam.s, H / 2 + (v - cam.cy) * cam.s];
+  function drawImg(img, cam, a = 1, clampEdges = false) {
+    if (!img.ok || a <= 0.002) return;
+    let { cx, cy, s } = cam;
+    if (clampEdges) {
+      const hw = W / 2 / s, hh = H / 2 / s;
+      cx = hw * 2 >= img.width ? img.width / 2 : clamp(cx, hw, img.width - hw);
+      cy = hh * 2 >= img.height ? img.height / 2 : clamp(cy, hh, img.height - hh);
+    }
+    ctx.globalAlpha = a;
+    ctx.drawImage(img, W / 2 - cx * s, H / 2 - cy * s, img.width * s, img.height * s);
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- scene ----------
+  function pedestal(a, gx, gy, R) {
+    if (a <= 0) return;
+    ctx.save(); ctx.globalAlpha = a;
+    const py = H * .84, rx = Math.min(W * .3, R * 1.9), ry = rx * .16, bh = H * .1;
+    // floor glow
+    let g = ctx.createRadialGradient(W / 2, py, 0, W / 2, py, rx * 1.8); g.addColorStop(0, "rgba(210,168,90,.10)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, py - rx, W, rx * 2.6);
+    // body
+    g = ctx.createLinearGradient(W / 2 - rx, 0, W / 2 + rx, 0); g.addColorStop(0, "#050506"); g.addColorStop(.5, "#1b1b1e"); g.addColorStop(1, "#050506");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(W / 2, py + bh, rx, ry, 0, 0, Math.PI); ctx.lineTo(W / 2 - rx, py); ctx.ellipse(W / 2, py, rx, ry, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill();
+    // top
+    g = ctx.createRadialGradient(W / 2, py - ry * .4, 0, W / 2, py, rx); g.addColorStop(0, "#2a2a2e"); g.addColorStop(1, "#0b0b0c");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(W / 2, py, rx, ry, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(W / 2, py, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+    // warm light pooled under the gear
+    g = ctx.createRadialGradient(gx, py, 0, gx, py, R * 1.2); g.addColorStop(0, "rgba(242,207,126,.22)"); g.addColorStop(1, "rgba(242,207,126,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(W / 2, py, rx, ry, 0, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function gear(g, x, y, r, rot, a) {
+    if (a <= 0) return;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(rot);
+    ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = r * .25;
+    ctx.drawImage(g.cv, -r / .96, -r / .96, r * 2 / .96, r * 2 / .96);
+    ctx.restore();
+  }
+
+  // exploded strips (source x-ranges) that slide together onto the case
+  const STRIPS = [[20, 200], [200, 345], [345, 470], [470, 640], [640, 1000, true], [1000, 1085], [1085, 1330]];
+  const CASE_U = 820, CASE_V = 380, FEATHER = 22;
+  let STRIP_CV = null;
+  function buildStrips() {
+    const img = IMG.exploded;
+    STRIP_CV = STRIPS.map(([a, b, core]) => {
+      const u0 = Math.max(0, a - FEATHER), u1 = Math.min(img.width, b + FEATHER), w = u1 - u0;
+      const c = document.createElement("canvas"); c.width = w; c.height = img.height;
+      const x = c.getContext("2d"); x.drawImage(img, -u0, 0);
+      x.globalCompositeOperation = "destination-in";
+      const g = x.createLinearGradient(0, 0, w, 0), f = FEATHER * 2 / w;
+      g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(f, "#000"); g.addColorStop(1 - f, "#000"); g.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = g; x.fillRect(0, 0, w, img.height);
+      return { cv: c, u0, mid: (a + b) / 2, core: !!core };
+    });
+  }
+
+  function render(p, time) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = "#010101"; ctx.fillRect(0, 0, W, H);
+    const portrait = H > W;
+
+    const sCluster = fit(230, 210, portrait ? .9 : .62);
+        const sFull = Math.max(fit(1300, 560, 1), W / 760);
+    // A→B→C: hero gear, others fly in, then camera pulls back
+    const tB = seg(p, .1, .32), tC = ease(seg(p, .32, .46)), tD = ease(seg(p, .46, .64));
+    const camExp = {
+      cx: lerp(lerp(760, portrait ? 760 : 672, tC), CASE_U, tD),
+      cy: lerp(lerp(portrait ? 392 : 418, 378, tC), CASE_V, tD),
+      s: lerpS(sCluster, sFull, tC) * lerp(1, 1.18, tD),
+    };
+
+    // ---- gears (0 → .46)
+    if (p < .47) {
+      const spin = time * .00035 + p * 9;
+      // opening: Nano Banana photo of one gear on a pedestal, slow push-in
+      const sPh = Math.max(W / 1344, H / 756) * lerp(1, 1.08, seg(p, 0, .12)), hubY = H * (portrait ? .56 : .61);
+      drawImg(IMG["gear-hero"], { cx: 670, cy: 378 - (hubY - H / 2) / sPh, s: sPh }, 1 - seg(p, .1, .16));
+      const heroR = 158 * sPh, bob = 0;
+      const gA = 1 - seg(p, .37, .45);
+      GEARS.forEach((g, i) => {
+        const [dx, dy] = toScreen(camExp, g.u, g.v), dr = g.r * camExp.s;
+        let x, y, r, a = gA;
+        if (i === 0) {
+          const t = ease(tB);
+          x = lerp(W / 2, dx, t); y = lerp(hubY, dy, t); r = lerp(heroR, dr, t);
+          a *= seg(p, .085, .12);
+        } else {
+          const st = .02 + (i - 1) * .1;
+          const t = eOut(clamp((tB - st) / .35));
+          const far = Math.max(W, H) * .9;
+          x = dx + g.ox * far * (1 - t); y = dy + g.oy * far * (1 - t); r = dr * lerp(1.6, 1, t);
+          a *= clamp(t * 3);
+        }
+        const rot = i === 0 ? -Math.PI / 2 + Math.max(0, p - .09) * 9 : g.dir * spin * (33 / g.r) + (1 - eOut(clamp(tB * 1.4))) * 4 * g.dir;
+        gear(g, x, y, r, rot, a);
+      });
+    }
+
+    // ---- exploded photo (.36 → .66): feathered strips slide together
+    const expA = seg(p, .36, .44) * (1 - seg(p, .6, .67));
+    if (expA > 0 && IMG.exploded.ok) {
+      if (!STRIP_CV) buildStrips();
+      const s = camExp.s;
+      ctx.save(); ctx.globalCompositeOperation = "lighten";
+      STRIP_CV.forEach((st) => {
+        const off = st.core ? 0 : (CASE_U - st.mid) * tD * .94;
+        const a = st.core ? 1 : 1 - tD * tD * .85;
+        const [x, y] = toScreen(camExp, st.u0 + off, 0);
+        ctx.globalAlpha = expA * a;
+        ctx.drawImage(st.cv, x, y, st.cv.width * s, st.cv.height * s);
+      });
+      ctx.restore();
+    }
+
+    // ---- assembled watch (.6 → .9)
+    const sFront = fit(480, 756, portrait ? .95 : 1);
+    const sMatch = camExp.s * 115 / 225;
+    const tE = ease(seg(p, .6, .74));
+    const tF = ease(seg(p, .8, .9));
+    const camFront = {
+      cx: lerp(lerp(955, 955, tE), 880, tF),
+      cy: lerp(380, 460, tF),
+      s: lerpS(lerpS(sMatch, sFront, tE) * lerp(1, 1.06, seg(p, .74, .8)), sFront * 3.4, tF),
+    };
+    const frA = seg(p, .6, .67) * (1 - seg(p, .87, .91));
+    ctx.globalCompositeOperation = frA < 1 ? "lighten" : "source-over";
+    drawImg(IMG.front, camFront, frA);
+    ctx.globalCompositeOperation = "source-over";
+
+    // ---- balance macro (.87 → .97)
+    const sBal = Math.max(W / 1344, H / 756);
+    const tG = seg(p, .87, .97);
+    drawImg(IMG.balance, { cx: 600, cy: 330, s: sBal * lerp(1.7, 1.05, eOut(tG)) }, seg(p, .87, .91) * (1 - seg(p, .94, .975)), true);
+
+    // ---- final: angled hero (.94 → 1)
+    const sAng = fit(760, 620, portrait ? .95 : .82);
+    const tH = ease(seg(p, .94, 1));
+    const shift = portrait ? 0 : -W * .2 / sAng;
+    drawImg(IMG.angle, { cx: 880 + shift, cy: portrait ? 520 : 430, s: sAng * lerp(1.12, 1, tH) }, seg(p, .94, .975));
+
+    // flash of light at the moment of assembly
+    const fl = Math.max(0, 1 - Math.abs(p - .625) / .025);
+    if (fl > 0) { const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * .5); g.addColorStop(0, `rgba(255,240,210,${fl * .22})`); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  }
+
+  // ---------- captions / chrome ----------
+  function ui(p) {
+    caps.forEach((c) => {
+      const a = +c.dataset.a, b = +c.dataset.b, f = .025;
+      const o = clamp((p - a) / f) * clamp((b - p) / f);
+      c.style.opacity = o.toFixed(3);
+      c.style.transform = `translateY(${((1 - o) * (p < a + f ? 22 : -22)).toFixed(1)}px)`;
+    });
+    railDot.style.top = (p * 100).toFixed(2) + "%";
+    const ch = p < .15 ? 1 : p < .34 ? 2 : p < .51 ? 3 : p < .68 ? 4 : p < .86 ? 5 : 6;
+    countEl.textContent = "0" + ch;
+    hint.style.opacity = p > .02 ? 0 : 1;
+  }
+
+  // ---------- loop ----------
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  }
+  addEventListener("resize", resize); resize();
+  const target = () => clamp(-track.getBoundingClientRect().top / (track.offsetHeight - innerHeight));
+  let cur = target(), last = performance.now();
+  function frame(now) {
+    const dt = Math.min(64, now - last); last = now;
+    const t = target();
+    cur += (t - cur) * (1 - Math.pow(1 - .14, dt / 16.7));
+    if (Math.abs(t - cur) < 1e-4) cur = t;
+    if (track.getBoundingClientRect().bottom > 0) { render(cur, now); ui(cur); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  window.__film = { render: (p) => { render(p, 0); ui(p); } };
+})();
+
+// reveal-on-scroll + nav after film
+(() => {
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add("in")), { threshold: .18 });
+  document.querySelectorAll("[data-reveal]").forEach((el) => io.observe(el));
+  const revealNow = () => document.querySelectorAll("[data-reveal]:not(.in)").forEach((el) => {
+    const r = el.getBoundingClientRect(); if (r.top < innerHeight * .92 && r.bottom > 0) el.classList.add("in");
+  });
+  addEventListener("scroll", revealNow, { passive: true }); revealNow();
+  const nav = document.getElementById("brandnav");
+  const filmEnd = () => document.getElementById("track").offsetHeight - innerHeight;
+  addEventListener("scroll", () => nav.classList.toggle("on", scrollY > filmEnd() * .98), { passive: true });
+})();
+</script>
+</body>
+</html>
